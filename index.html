@@ -1,1 +1,129 @@
-<\!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>テキストからASCIIアートを生成するツール</title><style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:'Noto Sans JP',sans-serif;background:#0f172a;color:#e2e8f0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:2rem}h1{font-size:2.5rem;margin-bottom:.5rem}.sub{color:#94a3b8;margin-bottom:2rem}.badge{display:inline-block;padding:.4rem 1rem;background:rgba(56,189,248,.1);border:1px solid rgba(56,189,248,.3);border-radius:999px;color:#38bdf8;font-size:.85rem;margin-bottom:1.5rem}.desc{max-width:400px;color:#94a3b8;line-height:1.8}.wip{margin-top:2rem;padding:1rem 2rem;background:rgba(255,255,255,.05);border-radius:8px;font-size:.85rem;color:#64748b}</style></head><body><div style="font-size:4rem;margin-bottom:1rem">🚧</div><h1>🖥 ASCIIアート テキストからASCIIアートを生成するツール</h1><p class="sub">ascii-art-gen</p><div class="badge">開発中</div><p class="desc">このアプリは現在開発中です。もうすぐ遊べるようになります！</p><div class="wip">🛠 Under Construction — Coming Soon</div></body></html>
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ASCIIアートジェネレーター</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Courier New',monospace;background:#0a0a1a;color:#e0e0e0;min-height:100vh;padding:1.5rem}
+h1{text-align:center;font-size:1.8rem;margin-bottom:.3rem;background:linear-gradient(135deg,#00ff88,#00bbff);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.sub{text-align:center;color:#666;margin-bottom:1.5rem;font-size:.85rem}
+.container{max-width:700px;margin:0 auto}
+.input-section{background:#12122a;border:1px solid #1a1a3a;border-radius:12px;padding:1.2rem;margin-bottom:1rem}
+label{display:block;font-size:.85rem;color:#888;margin-bottom:.4rem}
+textarea{width:100%;background:#0a0a1a;border:1px solid #2a2a4a;border-radius:8px;color:#e0e0e0;padding:.8rem;font-family:'Courier New',monospace;font-size:1rem;resize:vertical;min-height:60px;outline:none;transition:border-color .3s}
+textarea:focus{border-color:#00ff88}
+.controls{display:flex;gap:.6rem;flex-wrap:wrap;margin-top:.8rem}
+.btn{padding:.6rem 1.2rem;border:none;border-radius:8px;cursor:pointer;font-size:.85rem;font-weight:bold;transition:all .3s;font-family:inherit}
+.btn-primary{background:linear-gradient(135deg,#00ff88,#00bbff);color:#0a0a1a}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 4px 20px rgba(0,255,136,.3)}
+.btn-secondary{background:#1a1a3a;color:#aaa;border:1px solid #2a2a4a}
+.btn-secondary:hover{background:#2a2a4a;color:#fff}
+.btn-secondary.active{background:#00ff8833;color:#00ff88;border-color:#00ff88}
+.btn-copy{background:#2a1a3a;color:#bb88ff;border:1px solid #3a2a5a}
+.btn-copy:hover{background:#3a2a5a}
+.style-btns{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.6rem}
+.output-section{background:#12122a;border:1px solid #1a1a3a;border-radius:12px;padding:1.2rem;position:relative}
+.output-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:.8rem}
+.output-header h3{font-size:.95rem;color:#888}
+pre{background:#08081a;border-radius:8px;padding:1rem;overflow-x:auto;font-size:.7rem;line-height:1.1;min-height:100px;white-space:pre;color:#00ff88;transition:opacity .3s}
+.toast{position:fixed;bottom:2rem;left:50%;transform:translateX(-50%) translateY(100px);background:#00ff88;color:#0a0a1a;padding:.6rem 1.5rem;border-radius:999px;font-weight:bold;font-size:.85rem;transition:transform .4s cubic-bezier(.16,1,.3,1);z-index:99}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.size-info{font-size:.75rem;color:#555;margin-top:.4rem;text-align:right}
+@media(max-width:600px){h1{font-size:1.4rem}pre{font-size:.45rem}}
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>ASCIIアートジェネレーター</h1>
+  <p class="sub">テキストを入力してASCIIアートに変換</p>
+  <div class="input-section">
+    <label>テキストを入力</label>
+    <textarea id="input" placeholder="文字を入力...（英数字対応）">HELLO</textarea>
+    <div class="controls">
+      <button class="btn btn-primary" onclick="generate()">生成する</button>
+      <button class="btn btn-copy" onclick="copyArt()">コピー</button>
+    </div>
+    <label style="margin-top:.8rem">スタイル選択</label>
+    <div class="style-btns" id="styleBtns"></div>
+  </div>
+  <div class="output-section">
+    <div class="output-header">
+      <h3>プレビュー</h3>
+      <span class="size-info" id="sizeInfo"></span>
+    </div>
+    <pre id="output"></pre>
+  </div>
+</div>
+<div class="toast" id="toast">コピーしました！</div>
+<script>
+const FONTS={
+  block:{height:5,chars:{
+    'A':['  ##  ','  ##  ',' #  # ','######','#    #'],'B':['##### ','#    #','##### ','#    #','##### '],
+    'C':['######','#     ','#     ','#     ','######'],'D':['##### ','#    #','#    #','#    #','##### '],
+    'E':['######','#     ','#### ','#     ','######'],'F':['######','#     ','#### ','#     ','#     '],
+    'G':['######','#     ','#  ###','#    #','######'],'H':['#    #','#    #','######','#    #','#    #'],
+    'I':[' ### ',' # # ',' ### ',' # # ',' ### '],'J':['   ###','     #','     #','#    #',' #### '],
+    'K':['#   # ','#  #  ','###   ','#  #  ','#   # '],'L':['#     ','#     ','#     ','#     ','######'],
+    'M':['#    #','##  ##','# ## #','#    #','#    #'],'N':['#    #','##   #','# #  #','#  # #','#   ##'],
+    'O':['######','#    #','#    #','#    #','######'],'P':['##### ','#    #','##### ','#     ','#     '],
+    'Q':['######','#    #','# #  #','#  # #','######'],'R':['##### ','#    #','##### ','#  #  ','#   ##'],
+    'S':['######','#     ','######','     #','######'],'T':['######','  ##  ','  ##  ','  ##  ','  ##  '],
+    'U':['#    #','#    #','#    #','#    #','######'],'V':['#    #','#    #',' #  # ',' #  # ','  ##  '],
+    'W':['#    #','#    #','# ## #','##  ##','#    #'],'X':['#    #',' #  # ','  ##  ',' #  # ','#    #'],
+    'Y':['#   # ',' # #  ','  #   ','  #   ','  #   '],'Z':['######','   ## ','  ##  ',' ##   ','######'],
+    '0':['######','#   ##','#  # #','##   #','######'],'1':[' ##   ','###   ',' ##   ',' ##   ','######'],
+    '2':['######','     #','######','#     ','######'],'3':['######','     #',' #####','     #','######'],
+    '4':['#    #','#    #','######','     #','     #'],'5':['######','#     ','######','     #','######'],
+    '6':['######','#     ','######','#    #','######'],'7':['######','    # ','   #  ','  #   ',' #    '],
+    '8':['######','#    #','######','#    #','######'],'9':['######','#    #','######','     #','######'],
+    ' ':['      ','      ','      ','      ','      '],'!':['  ##  ','  ##  ','  ##  ','      ','  ##  '],
+    '?':['##### ','     #','  ### ','      ','  ##  '],'.':['      ','      ','      ','      ','  ##  ']
+  }},
+  star:{height:5,replace:[['#','*'],[' ',' ']]},
+  dot:{height:5,replace:[['#','@'],[' ',' ']]},
+  shade:{height:5,replace:[['#','\u2588'],[' ',' ']]},
+  line:{height:5,replace:[['#','/'],[' ',' ']]}
+};
+const styleNames={block:'ブロック(#)',star:'スター(*)',dot:'ドット(@)',shade:'塗り(\u2588)',line:'斜線(/)'};
+let currentStyle='block';
+const styleBtns=document.getElementById('styleBtns');
+Object.keys(styleNames).forEach(s=>{
+  const b=document.createElement('button');
+  b.className='btn btn-secondary'+(s==='block'?' active':'');
+  b.textContent=styleNames[s];
+  b.onclick=()=>{document.querySelectorAll('.style-btns .btn').forEach(x=>x.classList.remove('active'));b.classList.add('active');currentStyle=s;generate()};
+  styleBtns.appendChild(b);
+});
+function generate(){
+  const text=document.getElementById('input').value.toUpperCase();
+  const font=FONTS.block;
+  let lines=Array(font.height).fill('');
+  for(const ch of text){
+    const glyph=font.chars[ch]||font.chars['?'];
+    if(!glyph)continue;
+    for(let r=0;r<font.height;r++) lines[r]+=glyph[r]+' ';
+  }
+  let result=lines.join('\n');
+  if(currentStyle!=='block'&&FONTS[currentStyle].replace){
+    FONTS[currentStyle].replace.forEach(([from,to])=>{if(from!==to)result=result.split(from).join(to)});
+  }
+  const out=document.getElementById('output');
+  out.style.opacity=0;
+  setTimeout(()=>{out.textContent=result;out.style.opacity=1},150);
+  document.getElementById('sizeInfo').textContent=`${result.split('\n')[0].length} x ${font.height} 文字`;
+}
+function copyArt(){
+  const text=document.getElementById('output').textContent;
+  if(!text)return;
+  navigator.clipboard.writeText(text).then(()=>{
+    const t=document.getElementById('toast');t.classList.add('show');
+    setTimeout(()=>t.classList.remove('show'),1500);
+  });
+}
+document.getElementById('input').addEventListener('input',generate);
+generate();
+</script>
+</body>
+</html>
