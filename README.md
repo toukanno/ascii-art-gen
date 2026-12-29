@@ -19,3 +19,11 @@ open index.html
 
 - ブラウザだけで完結するASCIIアートジェネレーターアプリ
 - データはlocalStorageに保存（該当する場合）
+
+## デモ
+
+https://toukanno.github.io/ascii-art-gen/
+
+## ライセンス
+
+[MIT License](LICENSE)
